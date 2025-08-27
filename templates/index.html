@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python Code Executor</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            padding: 20px;
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            padding: 0 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #569cd6;
+            margin-bottom: 20px;
+            margin-top: 0;
+        }
+        
+        .editor-container {
+            display: flex;
+            gap: 20px;
+            flex: 1;
+            min-height: 0;
+            align-items: stretch;
+        }
+        
+        .editor-panel {
+            flex: 1;
+            background-color: #252526;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #3c3c3c;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        
+        .execute-button-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            padding-top: 50px;
+        }
+        
+        .panel-header {
+            background-color: #2d2d30;
+            padding: 10px 15px;
+            border-bottom: 1px solid #3c3c3c;
+            font-weight: bold;
+            color: #cccccc;
+            flex-shrink: 0;
+        }
+        
+        .code-editor {
+            flex: 1;
+            position: relative;
+            min-height: 0;
+        }
+        
+        #code-textarea {
+            width: 100%;
+            height: 100%;
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            border: none;
+            outline: none;
+            padding: 15px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            resize: none;
+            tab-size: 4;
+        }
+        
+        .terminal-panel {
+            flex: 1;
+            background-color: #0c0c0c;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #3c3c3c;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        
+        .terminal-header {
+            background-color: #2d2d30;
+            padding: 10px 15px;
+            border-bottom: 1px solid #3c3c3c;
+            color: #cccccc;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        
+        .terminal-dots {
+            display: flex;
+            gap: 6px;
+        }
+        
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        .dot.red { background-color: #ff5f56; }
+        .dot.yellow { background-color: #ffbd2e; }
+        .dot.green { background-color: #27ca3f; }
+        
+        .terminal-content {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            background-color: #0c0c0c;
+            color: #00ff00;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            line-height: 1.4;
+            position: relative;
+            min-height: 0;
+        }
+        
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 1.2em;
+            background-color: #00ff00;
+            animation: blink 1s infinite;
+            margin-left: 2px;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+        
+        .execute-btn {
+            width: 60px;
+            height: 60px;
+            background-color: #0e639c;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .execute-btn:hover {
+            background-color: #1177bb;
+            transform: scale(1.1);
+        }
+        
+        .execute-btn:active {
+            background-color: #0a4d7a;
+            transform: scale(0.95);
+        }
+        
+        .prompt {
+            color: #00ff00;
+        }
+        
+        .error {
+            color: #ff6b6b;
+        }
+        
+        .output {
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🐍 Python Code Executor</h1>
+        
+        <div class="editor-container">
+            <div class="editor-panel">
+                <div class="panel-header">Code Editor</div>
+                <div class="code-editor">
+                    <textarea id="code-textarea" placeholder="# Enter your Python code here...
+print('Hello, World!')
+x = 42
+print(f'The answer is {x}')"></textarea>
+                </div>
+            </div>
+            
+            <div class="execute-button-container">
+                <button class="execute-btn" onclick="executeCode()" title="Execute Code (Ctrl+Enter)">▶</button>
+            </div>
+            
+            <div class="terminal-panel">
+                <div class="terminal-header">
+                    <div class="terminal-dots">
+                        <div class="dot red"></div>
+                        <div class="dot yellow"></div>
+                        <div class="dot green"></div>
+                    </div>
+                    Terminal Output
+                </div>
+                <div class="terminal-content" id="terminal-output">
+                    <div class="prompt">$ python-executor ready</div>
+                    <div class="prompt">$ waiting for code execution...<span class="cursor"></span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const codeTextarea = document.getElementById('code-textarea');
+        const terminalOutput = document.getElementById('terminal-output');
+        
+        async function executeCode() {
+            const code = codeTextarea.value.trim();
+            if (!code) {
+                showTerminalOutput('Error: No code to execute', 'error');
+                return;
+            }
+            
+            // Show executing message
+            showTerminalOutput('$ executing code...', 'prompt');
+            
+            try {
+                const response = await fetch('/execute', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ code })
+                });
+                
+                const result = await response.json();
+                
+                if (result.stdout) {
+                    showTerminalOutput(result.stdout, 'output');
+                } else if (result.stderr) {
+                    showTerminalOutput(result.stderr, 'error');
+                } else if (result.error) {
+                    showTerminalOutput('Error: ' + result.error, 'error');
+                } else {
+                    showTerminalOutput('Code executed successfully (no output)', 'output');
+                }
+                
+                // Add cursor at the end
+                showTerminalOutput('$ ready for next execution', 'prompt', true);
+                
+            } catch (error) {
+                showTerminalOutput('Network Error: ' + error.message, 'error');
+                showTerminalOutput('$ ready for next execution', 'prompt', true);
+            }
+        }
+        
+        function showTerminalOutput(text, type = 'output', withCursor = false) {
+            const div = document.createElement('div');
+            div.className = type;
+            div.textContent = text;
+            
+            if (withCursor) {
+                const cursor = document.createElement('span');
+                cursor.className = 'cursor';
+                div.appendChild(cursor);
+            }
+            
+            // Remove old cursor
+            const oldCursor = terminalOutput.querySelector('.cursor');
+            if (oldCursor && !withCursor) {
+                oldCursor.remove();
+            }
+            
+            terminalOutput.appendChild(div);
+            terminalOutput.scrollTop = terminalOutput.scrollHeight;
+        }
+        
+        // Allow tab in textarea
+        codeTextarea.addEventListener('keydown', function(e) {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = this.selectionStart;
+                const end = this.selectionEnd;
+                
+                this.value = this.value.substring(0, start) + 
+                    '    ' + this.value.substring(end);
+                
+                this.selectionStart = this.selectionEnd = start + 4;
+            }
+        });
+        
+        // Execute on Ctrl+Enter
+        codeTextarea.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                e.preventDefault();
+                executeCode();
+            }
+        });
+    </script>
+</body>
+</html>
